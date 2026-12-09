@@ -16,7 +16,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
-        with: {context: ., load: true, tags: text-to-latex:ci, cache-from: type=gha, cache-to: type=gha,mode=max}
+        with:
+          context: .
+          load: true
+          tags: text-to-latex:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - run: docker run -d --rm --name text-to-latex-ci -p 8000:8000 text-to-latex:ci
       - name: Verify container and API
         shell: bash
@@ -45,7 +50,12 @@ jobs:
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"; echo "tags=${IMAGE_NAME}:${v},${IMAGE_NAME}:latest" >> "$GITHUB_OUTPUT"; else echo "tags=${IMAGE_NAME}:latest" >> "$GITHUB_OUTPUT"; fi
       - uses: docker/build-push-action@v6
-        with: {context: ., push: true, tags: ${{ steps.meta.outputs.tags }}, cache-from: type=gha, cache-to: type=gha,mode=max}
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
   deploy:
     needs: publish
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v'))
