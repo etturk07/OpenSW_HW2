@@ -27,7 +27,10 @@ function Invoke-Probe {
     $status = [int]$response.StatusCode
     $json = $response.Content | ConvertFrom-Json
     $valid = ($json.latex -match '\\documentclass')
-    if ($response.Headers['X-App-Version']) { $version = $response.Headers['X-App-Version'] }
+    try {
+      $headerValues = $response.Headers.GetValues('X-App-Version')
+      if ($headerValues) { $version = ($headerValues -join ',') }
+    } catch { $version = 'header-missing' }
   } catch { $errorText = $_.Exception.Message }
   $end = Get-Date
   Write-Event @{ phase = Get-Phase; start = $begin.ToUniversalTime().ToString('o'); end = $end.ToUniversalTime().ToString('o'); response_ms = [math]::Round(($end-$begin).TotalMilliseconds, 2); status = $status; valid = $valid; version = $version; error = $errorText }
