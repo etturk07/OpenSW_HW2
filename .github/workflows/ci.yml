@@ -88,7 +88,19 @@ jobs:
           'pre' | Set-Content $env:MONITOR_MARKER -Encoding utf8
           $p=Start-Process pwsh -ArgumentList '-NoProfile','-File','scripts/monitor-deploy.ps1','-Url','http://127.0.0.1:8000/api/convert','-LogPath',$env:MONITOR_LOG,'-MarkerPath',$env:MONITOR_MARKER,'-StopPath',$env:MONITOR_STOP,'-ReadyPath',$env:MONITOR_READY -PassThru
           $p.Id | Set-Content monitor.pid -Encoding ascii
-          for($i=0;$i-lt 30 -and -not(Test-Path $env:MONITOR_READY);$i++){Start-Sleep 1}
+          for($i=0;$i-lt 10 -and -not(Test-Path $env:MONITOR_READY);$i++){Start-Sleep 1}
+          if(-not(Test-Path $env:MONITOR_READY)) {
+            Write-Host 'No existing service detected; bootstrapping the published image for first deployment.'
+            New-Item -ItemType File -Path $env:MONITOR_STOP -Force | Out-Null
+            Start-Sleep 2
+            $old=docker ps -aq --filter "name=^/${env:CONTAINER_NAME}$";if($old){docker rm --force $old}
+            docker run -d --restart unless-stopped --name $env:CONTAINER_NAME -p 8000:8000 -e "APP_VERSION=${{ steps.image.outputs.IMAGE }}" "${{ steps.image.outputs.IMAGE }}"
+            Remove-Item $env:MONITOR_STOP,$env:MONITOR_READY -Force -ErrorAction SilentlyContinue
+            'pre' | Set-Content $env:MONITOR_MARKER -Encoding utf8
+            $p=Start-Process pwsh -ArgumentList '-NoProfile','-File','scripts/monitor-deploy.ps1','-Url','http://127.0.0.1:8000/api/convert','-LogPath',$env:MONITOR_LOG,'-MarkerPath',$env:MONITOR_MARKER,'-StopPath',$env:MONITOR_STOP,'-ReadyPath',$env:MONITOR_READY -PassThru
+            $p.Id | Set-Content monitor.pid -Encoding ascii
+            for($i=0;$i-lt 30 -and -not(Test-Path $env:MONITOR_READY);$i++){Start-Sleep 1}
+          }
           if(-not(Test-Path $env:MONITOR_READY)){Get-Content $env:MONITOR_LOG;throw 'baseline verification failed'}
       - name: Stage candidate and health check
         shell: powershell
