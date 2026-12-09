@@ -8,3 +8,9 @@ runner-cache/
 __pycache__/
 *.py[cod]
 .env
+deploy-runtime/
+deploy-monitor.jsonl
+deploy-marker.txt
+deploy-stop.txt
+deploy-pre-ready.txt
+monitor.pid
