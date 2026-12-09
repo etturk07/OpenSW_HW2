@@ -1,13 +1,23 @@
 from pathlib import Path
 import re
+import os
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.middleware.base import BaseHTTPMiddleware
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title="Text to LaTeX Converter")
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+
+class VersionHeaderMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        response.headers["X-App-Version"] = os.environ.get("APP_VERSION", "local")
+        return response
+
+app.add_middleware(VersionHeaderMiddleware)
 
 class ConvertRequest(BaseModel):
     text: str
