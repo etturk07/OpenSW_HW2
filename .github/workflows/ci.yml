@@ -113,7 +113,7 @@ jobs:
         shell: powershell
         run: |
           $old=docker ps -aq --filter "name=^/${env:CONTAINER_NAME}$";if($old){docker rm --force $old}
-          docker run -d --restart unless-stopped --name $env:CONTAINER_NAME -p 8000:8000 -e "APP_VERSION=${{ steps.image.outputs.IMAGE }}" "${{ steps.image.outputs.IMAGE }}"
+          docker run -d --restart unless-stopped --name $env:CONTAINER_NAME -p 8000:8000 -e "APP_VERSION=${{ github.sha }}" "${{ steps.image.outputs.IMAGE }}"
           docker rm --force text-to-latex-candidate
           'post' | Set-Content $env:MONITOR_MARKER -Encoding utf8
       - name: Observe post-deploy window
